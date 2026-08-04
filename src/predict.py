@@ -1,19 +1,30 @@
 from ultralytics import YOLO
 
-# Cargar el modelo preentrenado
-modelo = YOLO("yolo11n.pt")
+# Cargar el mejor modelo entrenado
+modelo = YOLO("runs/classify/runs/basureroIA/weights/best.pt")
 
-# Ejecutar la detección
-resultados = modelo("assets/test_images/botella.jpg")
+# Realizar la predicción
+resultado = modelo.predict(
+    source="assets/prueba.jpg",
+    imgsz=640,
+    conf=0.25
+)
 
-# Obtener el primer resultado
-resultado = resultados[0]
+# Obtener probabilidades
+probs = resultado[0].probs
 
-# Mostrar información básica
-print(resultado)
+# Clase predicha
+indice = probs.top1
+clase = resultado[0].names[indice]
+confianza = probs.top1conf.item()
 
-# Mostrar la imagen con las detecciones
-resultado.show()
+print("=" * 40)
+print("RESULTADO")
+print("=" * 40)
+print(f"Clase: {clase}")
+print(f"Confianza: {confianza:.2%}")
 
-# Guardar la imagen con los cuadros dibujados
-resultado.save(filename="assets/results/resultado.jpg")
+print("\nProbabilidades:")
+
+for i, nombre in resultado[0].names.items():
+    print(f"{nombre:<12}: {probs.data[i]:.2%}")
