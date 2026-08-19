@@ -1,30 +1,60 @@
 from ultralytics import YOLO
 
-# Cargar el mejor modelo entrenado
-modelo = YOLO("runs/classify/runs/basureroIA/weights/best.pt")
+# ==========================================
+# CONFIGURACIÓN
+# ==========================================
 
-# Realizar la predicción
-resultado = modelo.predict(
-    source="assets/prueba.jpg",
+MODELO = "runs/classify/runs/classify/basureroIA_V2/weights/best.pt"
+IMAGEN = "assets/papel2.jpg"
+
+# ==========================================
+# CARGAR MODELO
+# ==========================================
+
+modelo = YOLO(MODELO)
+
+# ==========================================
+# PREDICCIÓN
+# ==========================================
+
+resultados = modelo.predict(
+    source=IMAGEN,
     imgsz=640,
-    conf=0.25
+    verbose=False
 )
 
-# Obtener probabilidades
-probs = resultado[0].probs
+resultado = resultados[0]
 
-# Clase predicha
+probs = resultado.probs
+
 indice = probs.top1
-clase = resultado[0].names[indice]
+clase = resultado.names[indice]
 confianza = probs.top1conf.item()
 
-print("=" * 40)
-print("RESULTADO")
-print("=" * 40)
-print(f"Clase: {clase}")
+# ==========================================
+# RESULTADO PRINCIPAL
+# ==========================================
+
+print("=" * 50)
+print("RESULTADO DE LA PREDICCIÓN")
+print("=" * 50)
+
+print(f"Clase predicha: {clase}")
 print(f"Confianza: {confianza:.2%}")
 
-print("\nProbabilidades:")
+# ==========================================
+# TODAS LAS PROBABILIDADES
+# ==========================================
 
-for i, nombre in resultado[0].names.items():
-    print(f"{nombre:<12}: {probs.data[i]:.2%}")
+print("\nProbabilidades por clase:")
+
+for i, nombre in resultado.names.items():
+
+    probabilidad = float(probs.data[i])
+
+    print(
+        f"{nombre:<12}: "
+        f"{probabilidad:.2%}"
+    )
+
+print("=" * 50)

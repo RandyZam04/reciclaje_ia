@@ -3,14 +3,12 @@ from ultralytics import YOLO
 
 def main():
 
-    # Modelo base de clasificación
     modelo = YOLO("yolo11n-cls.pt")
 
     modelo.train(
-
         data="dataset",
 
-        epochs=50,
+        epochs=80,
 
         imgsz=640,
 
@@ -18,14 +16,35 @@ def main():
 
         workers=2,
 
-        project="runs",
+        project="runs/classify",
 
-        name="basureroIA",
+        name="basureroIA_V2",
 
         pretrained=True,
 
-        verbose=True
+        patience=12,
 
+        dropout=0.2,
+
+        optimizer="AdamW",
+
+        lr0=0.001,
+
+        weight_decay=0.0005,
+
+        degrees=10.0,
+
+        translate=0.1,
+
+        scale=0.15,
+
+        fliplr=0.5,
+
+        flipud=0.0,
+
+        erasing=0.2,
+
+        verbose=True
     )
 
 

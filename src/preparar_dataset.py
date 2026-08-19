@@ -2,16 +2,24 @@ from pathlib import Path
 from sklearn.model_selection import train_test_split
 from shutil import copy2
 import random
-import os
-
-from config.classes import MATERIAL_MAP, MAX_IMAGES_PER_CLASS
+import shutil
 
 # ============================
 # CONFIGURACIÓN
 # ============================
 
-ORIGEN = Path("dataset_originales/Warp-C/train_crops")
+ORIGEN = Path("dataset_originales/dataset_completo")
 DESTINO = Path("dataset")
+
+CLASES = [
+    "plastic",
+    "paper",
+    "metal",
+    "glass",
+    "cardboard"
+]
+
+MAX_IMAGES_PER_CLASS = 1688
 
 random.seed(42)
 
@@ -20,8 +28,6 @@ random.seed(42)
 # ============================
 
 if DESTINO.exists():
-
-    import shutil
     shutil.rmtree(DESTINO)
 
 # ============================
@@ -30,50 +36,49 @@ if DESTINO.exists():
 
 for split in ["train", "valid", "test"]:
 
-    for material in MATERIAL_MAP.keys():
+    for clase in CLASES:
 
-        (DESTINO / split / material).mkdir(
+        (DESTINO / split / clase).mkdir(
             parents=True,
             exist_ok=True
         )
 
 # ============================
-# BUSCAR TODAS LAS IMÁGENES
+# PROCESAR CADA CLASE
 # ============================
 
 estadisticas = {}
 
-for material, subclases in MATERIAL_MAP.items():
+for clase in CLASES:
+
+    carpeta_origen = ORIGEN / clase
+
+    if not carpeta_origen.exists():
+        print(f"ADVERTENCIA: no existe {carpeta_origen}")
+        continue
 
     imagenes = []
 
-    for categoria in ORIGEN.iterdir():
+    for archivo in carpeta_origen.rglob("*"):
 
-        if not categoria.is_dir():
-            continue
+        if archivo.is_file() and archivo.suffix.lower() in [
+            ".jpg",
+            ".jpeg",
+            ".png",
+            ".bmp",
+            ".webp"
+        ]:
+            imagenes.append(archivo)
 
-        for carpeta in categoria.iterdir():
-
-            if not carpeta.is_dir():
-                continue
-
-            if carpeta.name not in subclases:
-                continue
-
-            for img in carpeta.glob("*"):
-
-                if img.suffix.lower() in [".jpg", ".jpeg", ".png", ".bmp"]:
-
-                    imagenes.append(img)
-
-    print(f"{material}: {len(imagenes)} imágenes encontradas")
+    print(f"{clase}: {len(imagenes)} imágenes encontradas")
 
     random.shuffle(imagenes)
 
+    # Limitar la cantidad para mantener equilibrio
     if len(imagenes) > MAX_IMAGES_PER_CLASS:
-
         imagenes = imagenes[:MAX_IMAGES_PER_CLASS]
 
+    # Separación 80 / 10 / 10
     train, temp = train_test_split(
         imagenes,
         test_size=0.20,
@@ -92,38 +97,39 @@ for material, subclases in MATERIAL_MAP.items():
         "test": test
     }
 
+    # ============================
+    # COPIAR IMÁGENES
+    # ============================
+
     for nombre_split, lista in splits.items():
 
         for i, imagen in enumerate(lista):
 
-            nombre = f"{material}_{i:05d}{imagen.suffix.lower()}"
+            nombre = f"{clase}_{i:05d}{imagen.suffix.lower()}"
 
-            copy2(
-                imagen,
-                DESTINO / nombre_split / material / nombre
-            )
+            destino = DESTINO / nombre_split / clase / nombre
 
-    estadisticas[material] = {
+            copy2(imagen, destino)
 
+    estadisticas[clase] = {
         "total": len(imagenes),
         "train": len(train),
         "valid": len(valid),
         "test": len(test)
-
     }
 
 # ============================
 # RESUMEN
 # ============================
 
-print("\n" + "=" * 60)
-print("DATASET GENERADO")
-print("=" * 60)
+print("\n" + "=" * 70)
+print("DATASET V2 GENERADO")
+print("=" * 70)
 
-for material, datos in estadisticas.items():
+for clase, datos in estadisticas.items():
 
     print(
-        f"{material:<12}"
+        f"{clase:<12}"
         f" Total: {datos['total']:>4}"
         f" | Train: {datos['train']:>4}"
         f" | Valid: {datos['valid']:>4}"
